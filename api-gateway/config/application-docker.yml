@@ -1,6 +1,20 @@
 server:
   port: 8080
 
+spring:
+  data:
+    redis:
+      host: redis
+      port: 6379
+
+logging:
+  structured:
+    format:
+      console: ecs
+  level:
+    root: INFO
+    com.mimingucci.api_gateway: INFO
+
 eureka:
   client:
     service-url:
@@ -15,7 +29,35 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics,prometheus,gateway
   endpoint:
     health:
+      probes:
+        enabled: true
       show-details: always
+  tracing:
+    sampling:
+      probability: ${MANAGEMENT_TRACING_SAMPLING_PROBABILITY:0.10}
+  otlp:
+    tracing:
+      export:
+        enabled: ${OTEL_TRACING_EXPORT_ENABLED:false}
+      endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://apm-server:8200/v1/traces}
+      transport: http
+      connect-timeout: 5s
+      timeout: 10s
+  opentelemetry:
+    resource-attributes:
+      service.name: ${spring.application.name}
+      deployment.environment: ${DEPLOYMENT_ENVIRONMENT:docker}
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+        spring.cloud.gateway.requests: true

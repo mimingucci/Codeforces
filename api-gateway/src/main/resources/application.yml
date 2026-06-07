@@ -6,13 +6,25 @@ spring:
         web-application-type: reactive
     application:
         name: api-gateway
+    data:
+        redis:
+            host: localhost
+            port: 6379
     cloud:
         loadbalancer:
             ribbon:
                 enabled: false
         gateway:
+            metrics:
+                enabled: true
             default-filters:
                 - PreserveHostHeader
+                -   name: RequestRateLimiter
+                    args:
+                        key-resolver: "#{@clientIpKeyResolver}"
+                        redis-rate-limiter.replenishRate: ${api-gateway.rate-limiter.replenish-rate:20}
+                        redis-rate-limiter.burstCapacity: ${api-gateway.rate-limiter.burst-capacity:40}
+                        redis-rate-limiter.requestedTokens: ${api-gateway.rate-limiter.requested-tokens:1}
             globalcors:
                 corsConfigurations:
                     '[/**]':
@@ -38,46 +50,101 @@ spring:
                     uri: lb://auth
                     predicates:
                         - Path=/api/v1/auth/**
+                    filters:
+                        -   name: CircuitBreaker
+                            args:
+                                name: authCircuitBreaker
+                                fallbackUri: forward:/fallback/auth
                 -   id: submission
                     uri: lb://submission
                     predicates:
                         - Path=/api/v1/submission/**
+                    filters:
+                        -   name: CircuitBreaker
+                            args:
+                                name: submissionCircuitBreaker
+                                fallbackUri: forward:/fallback/submission
                 -   id: submission-evaluation-handler
                     uri: lb://submission-evaluation-handler
                     predicates:
                         - Path=/api/v1/submission-evaluation-handler/**
+                    filters:
+                        -   name: CircuitBreaker
+                            args:
+                                name: submissionEvaluationHandlerCircuitBreaker
+                                fallbackUri: forward:/fallback/submission-evaluation-handler
                 -   id: blog
                     uri: lb://blog
                     predicates:
                         - Path=/api/v1/blog/**
+                    filters:
+                        -   name: CircuitBreaker
+                            args:
+                                name: blogCircuitBreaker
+                                fallbackUri: forward:/fallback/blog
                 -   id: comment
                     uri: lb://comment
                     predicates:
                         - Path=/api/v1/comment/**
+                    filters:
+                        -   name: CircuitBreaker
+                            args:
+                                name: commentCircuitBreaker
+                                fallbackUri: forward:/fallback/comment
                 -   id: contest
                     uri: lb://contest
                     predicates:
                         - Path=/api/v1/contest/**
+                    filters:
+                        -   name: CircuitBreaker
+                            args:
+                                name: contestCircuitBreaker
+                                fallbackUri: forward:/fallback/contest
                 -   id: problem
                     uri: lb://problem
                     predicates:
                         - Path=/api/v1/problem/**
+                    filters:
+                        -   name: CircuitBreaker
+                            args:
+                                name: problemCircuitBreaker
+                                fallbackUri: forward:/fallback/problem
                 -   id: testcase
                     uri: lb://testcase
                     predicates:
                         - Path=/api/v1/testcase/**
+                    filters:
+                        -   name: CircuitBreaker
+                            args:
+                                name: testcaseCircuitBreaker
+                                fallbackUri: forward:/fallback/testcase
                 -   id: user
                     uri: lb://user
                     predicates:
                         - Path=/api/v1/user/**
+                    filters:
+                        -   name: CircuitBreaker
+                            args:
+                                name: userCircuitBreaker
+                                fallbackUri: forward:/fallback/user
                 -   id: ranking
                     uri: lb://ranking
                     predicates:
                         - Path=/api/v1/ranking/**
+                    filters:
+                        -   name: CircuitBreaker
+                            args:
+                                name: rankingCircuitBreaker
+                                fallbackUri: forward:/fallback/ranking
                 -   id: chat
                     uri: lb://user
                     predicates:
                         - Path=/api/v1/chat/**
+                    filters:
+                        -   name: CircuitBreaker
+                            args:
+                                name: chatCircuitBreaker
+                                fallbackUri: forward:/fallback/chat
                 -   id: ws-chat
                     uri: lb:ws://user
                     predicates:
@@ -101,3 +168,77 @@ eureka:
 
 jwt:
     public-key-path: /home/mimingucci/Work/Java/Codeforces/public-key.pem
+
+management:
+    endpoints:
+        web:
+            exposure:
+                include: health,info,metrics,prometheus,gateway
+            base-path: /actuator
+    endpoint:
+        health:
+            probes:
+                enabled: true
+            show-details: always
+    tracing:
+        sampling:
+            probability: ${MANAGEMENT_TRACING_SAMPLING_PROBABILITY:0.10}
+    otlp:
+        tracing:
+            export:
+                enabled: ${OTEL_TRACING_EXPORT_ENABLED:false}
+            endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+            transport: http
+    opentelemetry:
+        resource-attributes:
+            service.name: ${spring.application.name}
+            deployment.environment: ${DEPLOYMENT_ENVIRONMENT:local}
+    prometheus:
+        metrics:
+            export:
+                enabled: true
+    metrics:
+        tags:
+            application: ${spring.application.name}
+        distribution:
+            percentiles-histogram:
+                http.server.requests: true
+                spring.cloud.gateway.requests: true
+            percentiles:
+                http.server.requests: 0.5, 0.95, 0.99
+
+resilience4j:
+    circuitbreaker:
+        configs:
+            default:
+                register-health-indicator: true
+                sliding-window-type: COUNT_BASED
+                sliding-window-size: ${api-gateway.circuit-breaker.sliding-window-size:20}
+                minimum-number-of-calls: ${api-gateway.circuit-breaker.minimum-number-of-calls:10}
+                failure-rate-threshold: ${api-gateway.circuit-breaker.failure-rate-threshold:50}
+                permitted-number-of-calls-in-half-open-state: ${api-gateway.circuit-breaker.permitted-number-of-calls-in-half-open-state:5}
+                wait-duration-in-open-state: ${api-gateway.circuit-breaker.wait-duration-in-open-state:30s}
+                automatic-transition-from-open-to-half-open-enabled: true
+    timelimiter:
+        configs:
+            default:
+                timeout-duration: ${api-gateway.circuit-breaker.timeout-duration:5s}
+                cancel-running-future: true
+
+api-gateway:
+    circuit-breaker:
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        permitted-number-of-calls-in-half-open-state: 5
+        wait-duration-in-open-state: 30s
+        timeout-duration: 5s
+    rate-limiter:
+        replenish-rate: 20
+        burst-capacity: 40
+        requested-tokens: 1
+    ip-filter:
+        enabled: true
+        trust-forwarded-headers: false
+        allowlist: []
+        blocklist: []

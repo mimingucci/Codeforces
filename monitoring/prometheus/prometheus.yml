@@ -1,0 +1,29 @@
+global:
+  scrape_interval: 15s
+  scrape_timeout: 10s
+  evaluation_interval: 15s
+  external_labels:
+    monitor: "codeforces-local"
+
+rule_files:
+  - "/etc/prometheus/rules/*.yml"
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets:
+          - "prometheus:9090"
+        labels:
+          application: "prometheus"
+
+  - job_name: "api-gateway"
+    scheme: "http"
+    metrics_path: "/actuator/prometheus"
+    scrape_interval: 10s
+    scrape_timeout: 5s
+    static_configs:
+      - targets:
+          - "api-gateway:8080"
+        labels:
+          application: "api-gateway"
+          service: "api-gateway"

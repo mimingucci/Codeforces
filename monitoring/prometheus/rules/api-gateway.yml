@@ -1,0 +1,56 @@
+groups:
+  - name: api-gateway.rules
+    rules:
+      - alert: ApiGatewayDown
+        expr: up{job="api-gateway"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: api-gateway
+        annotations:
+          summary: "API gateway is not being scraped"
+          description: "Prometheus cannot scrape api-gateway:8080/actuator/prometheus."
+
+      - alert: ApiGatewayHighServerErrorRate
+        expr: |
+          (
+            sum(rate(spring_cloud_gateway_requests_seconds_count{job="api-gateway", outcome="SERVER_ERROR"}[5m]))
+            /
+            clamp_min(sum(rate(spring_cloud_gateway_requests_seconds_count{job="api-gateway"}[5m])), 1)
+          ) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+          service: api-gateway
+        annotations:
+          summary: "API gateway server error rate is high"
+          description: "More than 5% of gateway requests are returning server errors."
+
+      - alert: ApiGatewayHighP95Latency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(spring_cloud_gateway_requests_seconds_bucket{job="api-gateway"}[5m]))
+          ) > 1
+        for: 10m
+        labels:
+          severity: warning
+          service: api-gateway
+        annotations:
+          summary: "API gateway p95 latency is high"
+          description: "Gateway p95 latency has been above 1 second for 10 minutes."
+
+      - alert: ApiGatewayHighHeapUsage
+        expr: |
+          (
+            sum(jvm_memory_used_bytes{job="api-gateway", area="heap"})
+            /
+            sum(jvm_memory_max_bytes{job="api-gateway", area="heap"})
+          ) > 0.9
+        for: 10m
+        labels:
+          severity: warning
+          service: api-gateway
+        annotations:
+          summary: "API gateway heap usage is high"
+          description: "Heap usage has been above 90% for 10 minutes."

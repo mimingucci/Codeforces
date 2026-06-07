@@ -70,7 +70,7 @@ public class AuthFilter extends AbstractGatewayFilterFactory<AuthFilter.Config> 
     // Define public endpoints that don't require JWT validation
     public static final Predicate<ServerHttpRequest> isSecured = request -> {
         String path = request.getURI().getPath();
-        return !path.startsWith("/auth/register") && !path.startsWith("/auth/login");
+        return !path.startsWith("/api/v1/auth/register") && !path.startsWith("/api/v1/auth/login");
     };
 
     public static class Config {

@@ -11,7 +11,7 @@ Thumbs.db
 # ========================
 # Java - Spring Boot
 # ========================
-/target/
+target/
 /out/
 *.class
 *.jar
