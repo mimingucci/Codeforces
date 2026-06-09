@@ -1,0 +1,3 @@
+- pipeline.id: codeforces-logs
+  path.config: /usr/share/logstash/pipeline/codeforces-logs.conf
+  pipeline.workers: 2

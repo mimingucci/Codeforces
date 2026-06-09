@@ -11,6 +11,13 @@ logging:
   structured:
     format:
       console: ecs
+    ecs:
+      service:
+        environment: ${DEPLOYMENT_ENVIRONMENT:docker}
+    json:
+      stacktrace:
+        root: first
+        max-length: 8192
   level:
     root: INFO
     com.mimingucci.api_gateway: INFO

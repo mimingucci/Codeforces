@@ -5,6 +5,21 @@ spring:
   application:
     name: eureka
 
+logging:
+  structured:
+    format:
+      console: ecs
+    ecs:
+      service:
+        environment: ${DEPLOYMENT_ENVIRONMENT:docker}
+    json:
+      stacktrace:
+        root: first
+        max-length: 8192
+  level:
+    root: INFO
+    com.mimingucci.eureka: INFO
+
 eureka:
   client:
     register-with-eureka: false

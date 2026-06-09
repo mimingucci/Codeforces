@@ -1,0 +1,46 @@
+filebeat.autodiscover:
+  providers:
+    - type: docker
+      hints.enabled: true
+      hints.default_config:
+        type: filestream
+        id: container-${data.container.id}
+        close.on_state_change.removed: false
+        prospector.scanner.symlinks: true
+        parsers:
+          - container:
+              format: docker
+        paths:
+          - /var/lib/docker/containers/${data.container.id}/*.log
+
+processors:
+  - add_docker_metadata:
+      host: unix:///var/run/docker.sock
+  - add_fields:
+      target: project
+      fields:
+        name: codeforces
+        environment: local
+  - drop_event:
+      when:
+        or:
+          - equals:
+              container.name: elasticsearch
+          - equals:
+              container.name: kibana
+          - equals:
+              container.name: logstash
+          - equals:
+              container.name: filebeat
+
+output.logstash:
+  hosts: ["logstash:5044"]
+  compression_level: 3
+  worker: 2
+
+queue.mem:
+  events: 4096
+  flush.min_events: 512
+  flush.timeout: 5s
+
+logging.level: info
