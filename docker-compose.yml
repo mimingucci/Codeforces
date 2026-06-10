@@ -75,6 +75,17 @@ services:
       --collation-server=utf8mb4_unicode_ci
       --default-authentication-plugin=mysql_native_password
 
+  jaeger:
+    image: jaegertracing/all-in-one:1.62
+    container_name: jaeger
+    ports:
+      - "16686:16686"   # Jaeger UI
+      - "4317:4317"     # OTLP gRPC receiver
+      - "4318:4318"     # OTLP HTTP receiver
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    restart: unless-stopped
+
   eureka-server:
     build:
       context: ./eureka
@@ -112,9 +123,14 @@ services:
       SPRING_CLOUD_CONFIG_ENABLED: "false" # Disable Spring Cloud Config to ensure local properties are used
       EUREKA_CLIENT_SERVICE-URL_DEFAULTZONE: "http://eureka-server:8761/eureka/"
       JWT_PUBLIC_KEY_PATH: /keys/public-key.pem
+      OTEL_TRACING_EXPORT_ENABLED: "true"
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://jaeger:4318/v1/traces"
+      MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
     depends_on:
       eureka-server:
         condition: service_healthy
+      jaeger:
+        condition: service_started
     restart: unless-stopped
     healthcheck:
       test:
