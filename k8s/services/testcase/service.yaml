@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: testcase
+  namespace: codeforces
+  labels:
+    app: testcase
+spec:
+  selector:
+    app: testcase
+  ports:
+    - port: 8097
+      targetPort: 8097
+      name: http

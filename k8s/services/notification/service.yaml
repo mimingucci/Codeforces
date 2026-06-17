@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification
+  namespace: codeforces
+  labels:
+    app: notification
+spec:
+  selector:
+    app: notification
+  ports:
+    - port: 8095
+      targetPort: 8095
+      name: http

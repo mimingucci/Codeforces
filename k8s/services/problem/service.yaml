@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: problem
+  namespace: codeforces
+  labels:
+    app: problem
+spec:
+  selector:
+    app: problem
+  ports:
+    - port: 8086
+      targetPort: 8086
+      name: http

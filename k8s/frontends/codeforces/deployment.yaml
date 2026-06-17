@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: codeforces-frontend
+  namespace: codeforces
+  labels:
+    app: codeforces-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: codeforces-frontend
+  template:
+    metadata:
+      labels:
+        app: codeforces-frontend
+    spec:
+      containers:
+        - name: codeforces-frontend
+          image: codeforces-frontend:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: REACT_APP_API_BASE_URL
+              value: "http://localhost:30080"
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "250m"

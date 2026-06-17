@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: judger
+  namespace: codeforces
+  labels:
+    app: judger
+spec:
+  selector:
+    app: judger
+  ports:
+    - port: 8090
+      targetPort: 8090
+      name: http

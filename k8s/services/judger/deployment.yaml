@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: judger
+  namespace: codeforces
+  labels:
+    app: judger
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: judger
+  template:
+    metadata:
+      labels:
+        app: judger
+    spec:
+      containers:
+        - name: judger
+          image: judger:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8090
+              name: http
+          env:
+            - name: BACKEND_URL
+              value: "http://submission:8087/api/judge_server_heartbeat"
+            - name: SERVICE_URL
+              value: "http://judger:8090"
+            - name: TOKEN
+              value: "toivaban12345"
+            - name: DEBUG_MODE
+              value: "1"
+            - name: EUREKA_SERVER_URL
+              value: "http://eureka:8761/eureka"
+            - name: INSTANCE_HOST
+              value: "judger"
+            - name: EUREKA_ENABLED
+              value: "true"
+          securityContext:
+            privileged: true
+            capabilities:
+              add:
+                - SYS_PTRACE
+              drop:
+                - SETPCAP
+                - MKNOD
+                - NET_BIND_SERVICE
+                - SYS_CHROOT
+                - SETFCAP
+                - FSETID
+          volumeMounts:
+            - name: test-cases
+              mountPath: /test_case
+              readOnly: true
+            - name: log
+              mountPath: /log
+            - name: judger-run
+              mountPath: /judger
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "1000m"
+      volumes:
+        - name: test-cases
+          emptyDir: {}
+        - name: log
+          emptyDir: {}
+        - name: judger-run
+          emptyDir: {}

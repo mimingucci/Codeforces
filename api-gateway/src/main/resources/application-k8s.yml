@@ -1,0 +1,49 @@
+spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+  cloud:
+    kubernetes:
+      enabled: true
+      loadbalancer:
+        mode: SERVICE
+      discovery:
+        all-namespaces: false
+
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
+
+jwt:
+  public-key-path: /keys/public-key.pem
+
+logging:
+  structured:
+    format:
+      console: ecs
+    ecs:
+      service:
+        environment: ${DEPLOYMENT_ENVIRONMENT:kubernetes}
+    json:
+      stacktrace:
+        root: first
+        max-length: 8192
+  level:
+    root: INFO
+    com.mimingucci.api_gateway: INFO
+
+management:
+  otlp:
+    tracing:
+      export:
+        enabled: ${OTEL_TRACING_EXPORT_ENABLED:true}
+      endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://jaeger:4318/v1/traces}
+      transport: http
+      connect-timeout: 5s
+      timeout: 10s
+  opentelemetry:
+    resource-attributes:
+      deployment.environment: ${DEPLOYMENT_ENVIRONMENT:kubernetes}

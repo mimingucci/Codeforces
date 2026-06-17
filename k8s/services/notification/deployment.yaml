@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification
+  namespace: codeforces
+  labels:
+    app: notification
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification
+  template:
+    metadata:
+      labels:
+        app: notification
+    spec:
+      hostname: notification
+      containers:
+        - name: notification
+          image: notification:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8095
+              name: http
+          env:
+            - name: PORT
+              value: "8095"
+            - name: EUREKA_SERVICE_NAME
+              value: notification
+            - name: EUREKA_HOST
+              value: eureka
+            - name: EUREKA_PORT
+              value: "8761"
+            - name: HOST_NAME
+              value: notification
+            - name: IP_ADDR
+              value: notification
+            - name: KAFKA_BROKERS
+              value: "kafka:9092"
+            - name: MAIL_HOST
+              value: smtp.gmail.com
+            - name: MAIL_PORT
+              value: "587"
+            - name: MAIL_SECURE
+              value: "false"
+            - name: MAIL_FROM_NAME
+              value: Codeforces
+            - name: MAIL_FROM_EMAIL
+              value: noreply@codeforces.com
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "250m"

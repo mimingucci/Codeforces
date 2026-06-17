@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: polygon-frontend
+  namespace: codeforces
+  labels:
+    app: polygon-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: polygon-frontend
+  template:
+    metadata:
+      labels:
+        app: polygon-frontend
+    spec:
+      containers:
+        - name: polygon-frontend
+          image: polygon-frontend:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 4000
+              name: http
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: PORT
+              value: "4000"
+            - name: NEXT_PUBLIC_API_URL
+              value: "http://localhost:30080"
+            - name: NEXT_PUBLIC_BACKEND_API_URL
+              value: "http://localhost:30080"
+            - name: NEXTAUTH_URL
+              value: "http://localhost:30400"
+            - name: NEXTAUTH_SECRET
+              value: "your_nextauth_secret_key_here"
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "250m"
